@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
 import PilotHeader from '../components/PilotHeader'
 
 const labels = {
@@ -15,9 +13,7 @@ const labels = {
       'Notify your supervisor of any safety concerns',
     ],
     footer: 'This program is mandatory for all workers on Pilot Flying J construction projects. Completion records are maintained for compliance purposes.',
-    checkboxLabel: 'I agree to the Terms of Service',
-    continueBtn: 'Continue',
-    checkRequired: 'Please agree to the Terms of Service to continue.',
+    back: '← Back',
   },
   es: {
     heading: 'Términos de Servicio',
@@ -29,33 +25,12 @@ const labels = {
       'Notificar a su supervisor sobre cualquier preocupación de seguridad',
     ],
     footer: 'Este programa es obligatorio para todos los trabajadores en proyectos de construcción de Pilot Flying J. Los registros de finalización se mantienen con fines de cumplimiento.',
-    checkboxLabel: 'Acepto los Términos de Servicio',
-    continueBtn: 'Continuar',
-    checkRequired: 'Por favor acepte los Términos de Servicio para continuar.',
+    back: '← Volver',
   },
 }
 
 export default function TOSClient() {
-  const searchParams = useSearchParams()
-  const router = useRouter()
-
-  const lang = (searchParams.get('lang') || 'en') as 'en' | 'es'
-  const nameParam = searchParams.get('name') || ''
-  const phoneParam = searchParams.get('phone') || ''
-
-  const t = labels[lang]
-
-  const [checked, setChecked] = useState(false)
-  const [formError, setFormError] = useState('')
-
-  function handleContinue() {
-    setFormError('')
-    if (!checked) {
-      setFormError(t.checkRequired)
-      return
-    }
-    router.push(`/thankyou?lang=${lang}&name=${nameParam}&phone=${phoneParam}`)
-  }
+  const t = labels['en']
 
   return (
     <div className="app-container">
@@ -82,29 +57,13 @@ export default function TOSClient() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="checkbox-wrapper">
-            <input
-              id="tos-check"
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-            />
-            <label htmlFor="tos-check">{t.checkboxLabel}</label>
-          </div>
-
-          {formError && (
-            <div className="error-banner">{formError}</div>
-          )}
-
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleContinue}
-          >
-            {t.continueBtn}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          style={{ fontSize: '15px', color: '#CC0000', fontWeight: '600', background: 'none', border: 'none', cursor: 'pointer', padding: '0' }}
+        >
+          {t.back}
+        </button>
       </div>
     </div>
   )

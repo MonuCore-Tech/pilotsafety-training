@@ -91,7 +91,7 @@ export default function JSAClient() {
       if (!res.ok) throw new Error(data.error || 'Submission failed')
 
       const encodedName = encodeURIComponent(workerName)
-      router.push(`/privacy?lang=${lang}&name=${encodedName}&phone=${phoneParam}`)
+      router.push(`/thankyou?lang=${lang}&name=${encodedName}&phone=${phoneParam}`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Submission failed. Please try again.'
       setFormError(msg)
@@ -112,24 +112,21 @@ export default function JSAClient() {
         </p>
 
         {/* PDF Viewer */}
-        <div style={{ marginBottom: '8px' }}>
+        <a
+          href={JSA_PDF_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full text-center bg-blue-600 text-white py-3 rounded-lg font-semibold mb-4 text-base"
+        >
+          📄 Open JSA Document
+        </a>
+        <div className="hidden sm:block mb-4">
           <iframe
             src={JSA_PDF_URL}
             width="100%"
             height="500px"
-            style={{ border: '1px solid #ccc', borderRadius: '8px', display: 'block' }}
-            title="Job Safety Analysis PDF"
+            style={{ border: '1px solid #ccc', borderRadius: '8px' }}
           />
-        </div>
-        <div style={{ marginBottom: '24px', textAlign: 'right' }}>
-          <a
-            href={JSA_PDF_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ fontSize: '14px', color: '#CC0000', fontWeight: '600', textDecoration: 'underline' }}
-          >
-            {t.viewDoc}
-          </a>
         </div>
 
         {/* Signature Form */}

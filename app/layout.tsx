@@ -21,6 +21,11 @@ export default function RootLayout({
     <html lang="en">
       <body className="bg-gray-50 min-h-screen">
         {children}
+        <footer className="mt-8 pb-6 text-center text-sm text-gray-400">
+          <a href="/privacy" className="hover:text-gray-600 mx-3 underline">Privacy Policy</a>
+          <span>·</span>
+          <a href="/tos" className="hover:text-gray-600 mx-3 underline">Terms of Service</a>
+        </footer>
       </body>
     </html>
   )

@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
 import PilotHeader from '../components/PilotHeader'
 
 const labels = {
@@ -12,9 +10,7 @@ const labels = {
       'This information is not sold, shared with third parties, or used for marketing purposes.',
       'Your training records may be shared with Pilot Flying J project management for compliance verification.',
     ],
-    checkboxLabel: 'I have read and agree to the Privacy Policy',
-    continueBtn: 'Continue',
-    checkRequired: 'Please agree to the Privacy Policy to continue.',
+    back: '← Back',
   },
   es: {
     heading: 'Política de Privacidad',
@@ -23,33 +19,12 @@ const labels = {
       'Esta información no se vende, comparte con terceros, ni se utiliza con fines de marketing.',
       'Sus registros de capacitación pueden compartirse con la gerencia del proyecto de Pilot Flying J para verificación de cumplimiento.',
     ],
-    checkboxLabel: 'He leído y acepto la Política de Privacidad',
-    continueBtn: 'Continuar',
-    checkRequired: 'Por favor acepte la Política de Privacidad para continuar.',
+    back: '← Volver',
   },
 }
 
 export default function PrivacyClient() {
-  const searchParams = useSearchParams()
-  const router = useRouter()
-
-  const lang = (searchParams.get('lang') || 'en') as 'en' | 'es'
-  const nameParam = searchParams.get('name') || ''
-  const phoneParam = searchParams.get('phone') || ''
-
-  const t = labels[lang]
-
-  const [checked, setChecked] = useState(false)
-  const [formError, setFormError] = useState('')
-
-  function handleContinue() {
-    setFormError('')
-    if (!checked) {
-      setFormError(t.checkRequired)
-      return
-    }
-    router.push(`/tos?lang=${lang}&name=${nameParam}&phone=${phoneParam}`)
-  }
+  const t = labels['en']
 
   return (
     <div className="app-container">
@@ -68,29 +43,13 @@ export default function PrivacyClient() {
           ))}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="checkbox-wrapper">
-            <input
-              id="privacy-check"
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-            />
-            <label htmlFor="privacy-check">{t.checkboxLabel}</label>
-          </div>
-
-          {formError && (
-            <div className="error-banner">{formError}</div>
-          )}
-
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleContinue}
-          >
-            {t.continueBtn}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          style={{ fontSize: '15px', color: '#CC0000', fontWeight: '600', background: 'none', border: 'none', cursor: 'pointer', padding: '0' }}
+        >
+          {t.back}
+        </button>
       </div>
     </div>
   )
