@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     const rawPhone = phone.replace(/\D/g, '')
     const e164Phone = `+1${rawPhone}`
 
-    // Upsert GHL contact
+    // Upsert GHL contact (adds to GHL so SMS workflow can fire on new contact creation)
     const upsertRes = await fetch(`${GHL_BASE}/contacts/upsert`, {
       method: 'POST',
       headers: GHL_HEADERS,
@@ -46,21 +46,6 @@ export async function POST(request: NextRequest) {
     const contactId = upsertData.contact?.id
     if (!contactId) {
       return NextResponse.json({ error: 'No contact ID returned' }, { status: 500 })
-    }
-
-    // Enroll in workflow
-    try {
-      await fetch(
-        `${GHL_BASE}/contacts/${contactId}/workflow/${process.env.GHL_WORKFLOW_ID}`,
-        {
-          method: 'POST',
-          headers: GHL_HEADERS,
-          body: JSON.stringify({ eventStartTime: new Date().toISOString() }),
-        }
-      )
-    } catch (workflowErr) {
-      console.error('Workflow enrollment error (non-fatal):', workflowErr)
-      // Non-fatal — contact was created, workflow enrollment failed
     }
 
     return NextResponse.json({ success: true, contactId })
