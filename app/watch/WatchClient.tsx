@@ -22,12 +22,48 @@ function parseWeekNumber(week: string): number {
   return isNaN(num) ? 0 : num
 }
 
-function cleanTitle(title: string): string {
-  return title
+const WEEK_TITLES: Record<number, string> = {
+  0: 'Safety Program Introduction',
+  1: 'Aerial Lift Safety',
+  2: 'Asbestos & Lead Awareness',
+  3: 'Battery Tool Safety',
+  4: 'Chemical Handling & Storage',
+  5: 'Cold Stress & Hypothermia',
+  6: 'Compressed Gas Safety',
+  7: 'Confined Space Entry',
+  8: 'Crane Safety & Spotting',
+  9: 'Cutting & Grinding Hazards',
+  10: 'Stretch, Flex & Ergonomics',
+  11: 'Safe Driving & Backing',
+  12: 'Electrical Cords & GFCIs',
+  13: 'Emergency Evacuation Plan',
+  14: 'Environmental Spill Response',
+  15: 'Excavator & Trencher Safety',
+  16: 'Eye & Face Protection',
+  17: 'Eye & Face Protection',
+  18: 'Fire Extinguisher Use',
+  19: 'Environmental Spill Response',
+  20: 'Forklift & Telehandler Safety',
+  21: 'Hand & Power Tool Safety',
+  22: 'Hazard Communication & SDS',
+  23: 'Head, Foot & Hand PPE',
+  24: 'Hearing Conservation',
+  25: 'Heat Illness Prevention',
+  26: 'Hot Work & Fire Watch',
+}
+
+function cleanTitle(title: string, weekNumber: number): string {
+  const cleaned = title
     .replace(/^W\d+\s*[-–]\s*/i, '')          // strip "W01 - " or "W01 – " prefix
     .replace(/^Week\s+\d+\s*[-–]\s*/i, '')    // strip "Week 1 - " prefix
     .replace(/\s*[_(]*(EN|ES)[)_\s]*$/i, '')  // strip "(EN)", "_ EN (EN)", "(ES)" suffix
     .trim()
+
+  // Fall back to hardcoded map if result is still a raw code or too short
+  if (!cleaned || cleaned.length < 5 || /^W?\d+/i.test(cleaned)) {
+    return WEEK_TITLES[weekNumber] || 'Safety Training'
+  }
+  return cleaned
 }
 
 const spanishLabels = {
@@ -94,7 +130,7 @@ export default function WatchClient() {
           setVideoError(t.videoNotFound)
         } else {
           setVideo(data)
-          setWeekTitle(cleanTitle(data.title || ''))
+          setWeekTitle(cleanTitle(data.title || '', weekNumber))
         }
       } catch {
         setVideoError(t.videoNotFound)
@@ -146,8 +182,8 @@ export default function WatchClient() {
   }
 
   const weekLabel = weekNumber === 0
-    ? t.introLabel
-    : `${t.weekLabel} ${weekNumber}`
+    ? (lang === 'es' ? t.introLabel : 'Introduction')
+    : `Week ${weekNumber}`
 
   if (success) {
     return (
