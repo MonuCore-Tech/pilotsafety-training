@@ -24,8 +24,9 @@ function parseWeekNumber(week: string): number {
 
 function cleanTitle(title: string): string {
   return title
-    .replace(/^W\d+\s*[-–]\s*/i, '')
-    .replace(/^Week\s+\d+\s*[-–]\s*/i, '')
+    .replace(/^W\d+\s*[-–]\s*/i, '')          // strip "W01 - " or "W01 – " prefix
+    .replace(/^Week\s+\d+\s*[-–]\s*/i, '')    // strip "Week 1 - " prefix
+    .replace(/\s*[_(]*(EN|ES)[)_\s]*$/i, '')  // strip "(EN)", "_ EN (EN)", "(ES)" suffix
     .trim()
 }
 

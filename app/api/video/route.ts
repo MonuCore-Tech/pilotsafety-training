@@ -11,7 +11,15 @@ export async function GET(request: NextRequest) {
   )
 
   const { searchParams } = new URL(request.url)
-  const week = parseInt(searchParams.get('week') || '0', 10)
+  const weekParam = searchParams.get('week') || '0'
+  let week: number
+  if (weekParam.toLowerCase() === 'intro') {
+    week = 0
+  } else if (weekParam.toUpperCase().startsWith('W')) {
+    week = parseInt(weekParam.slice(1), 10) || 0
+  } else {
+    week = parseInt(weekParam, 10) || 0
+  }
   const lang = searchParams.get('lang') || 'en'
 
   if (!['en', 'es'].includes(lang)) {
