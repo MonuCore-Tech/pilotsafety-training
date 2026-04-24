@@ -1,12 +1,15 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_KEY!
-)
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  // Create client INSIDE handler — only runs at request time, not build time
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_KEY!
+  )
+
   const { searchParams } = new URL(request.url)
   const week = parseInt(searchParams.get('week') || '0', 10)
   const lang = searchParams.get('lang') || 'en'

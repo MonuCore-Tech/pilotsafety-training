@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+export const dynamic = 'force-dynamic'
+
 const GHL_BASE = 'https://services.leadconnectorhq.com'
-const GHL_HEADERS = {
-  Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
-  Version: '2021-07-28',
-  'Content-Type': 'application/json',
-}
 
 export async function POST(request: NextRequest) {
+  const GHL_HEADERS = {
+    Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
+    Version: '2021-07-28',
+    'Content-Type': 'application/json',
+  }
+
   try {
     const body = await request.json()
     const { firstName, lastName, phone, language } = body

@@ -1,19 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_KEY!
-)
+export const dynamic = 'force-dynamic'
 
 const GHL_BASE = 'https://services.leadconnectorhq.com'
-const GHL_HEADERS = {
-  Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
-  Version: '2021-07-28',
-  'Content-Type': 'application/json',
-}
 
 async function findContactByPhone(phone: string): Promise<string | null> {
+  const GHL_HEADERS = {
+    Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
+    Version: '2021-07-28',
+    'Content-Type': 'application/json',
+  }
   try {
     const e164 = phone.startsWith('+') ? phone : `+1${phone.replace(/\D/g, '')}`
     const res = await fetch(
@@ -31,6 +28,11 @@ async function findContactByPhone(phone: string): Promise<string | null> {
 }
 
 async function addTagToContact(contactId: string, tag: string): Promise<void> {
+  const GHL_HEADERS = {
+    Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
+    Version: '2021-07-28',
+    'Content-Type': 'application/json',
+  }
   await fetch(`${GHL_BASE}/contacts/${contactId}/tags`, {
     method: 'POST',
     headers: GHL_HEADERS,
@@ -39,6 +41,12 @@ async function addTagToContact(contactId: string, tag: string): Promise<void> {
 }
 
 export async function POST(request: NextRequest) {
+  // Create client INSIDE handler — only runs at request time, not build time
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_KEY!
+  )
+
   try {
     const body = await request.json()
     const { week_number, language, worker_name, worker_phone, signature_data } = body
