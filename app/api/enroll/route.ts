@@ -1,56 +1,57 @@
+export const dynamic = 'force-dynamic'
+import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-export const dynamic = 'force-dynamic'
-
-const GHL_BASE = 'https://services.leadconnectorhq.com'
+const PROJECT_ID = 'd941a7bf-dd9a-4896-976d-47f8ab477528'
+const ORG_ID = '94cd13db-ba95-4def-9196-27d186097448'
 
 export async function POST(request: NextRequest) {
-  const GHL_HEADERS = {
-    Authorization: `Bearer ${process.env.GHL_PIT_KEY}`,
-    Version: '2021-07-28',
-    'Content-Type': 'application/json',
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_KEY!
+  )
+
+  const { firstName, lastName, phone, language } = await request.json()
+  if (!firstName || !phone || !language) {
+    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
-  try {
-    const body = await request.json()
-    const { firstName, lastName, phone, language } = body
+  const name = `${firstName} ${lastName}`.trim()
+  const cleanPhone = phone.replace(/\D/g, '')
+  const e164Phone = cleanPhone.startsWith('1') ? `+${cleanPhone}` : `+1${cleanPhone}`
 
-    if (!firstName || !lastName || !phone) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
-    }
+  // Check if already enrolled
+  const { data: existing } = await supabase
+    .from('worker_enrollments')
+    .select('id')
+    .eq('phone', e164Phone)
+    .maybeSingle()
 
-    // Format phone to E.164
-    const rawPhone = phone.replace(/\D/g, '')
-    const e164Phone = `+1${rawPhone}`
-
-    // Upsert GHL contact (adds to GHL so SMS workflow can fire on new contact creation)
-    const upsertRes = await fetch(`${GHL_BASE}/contacts/upsert`, {
-      method: 'POST',
-      headers: GHL_HEADERS,
-      body: JSON.stringify({
-        locationId: process.env.GHL_LOCATION_ID,
-        firstName,
-        lastName,
-        phone: e164Phone,
-        tags: ['pilot-safety-enrolled'],
-      }),
-    })
-
-    const upsertData = await upsertRes.json()
-
-    if (!upsertRes.ok) {
-      console.error('GHL upsert error:', upsertData)
-      return NextResponse.json({ error: 'Failed to create contact' }, { status: 500 })
-    }
-
-    const contactId = upsertData.contact?.id
-    if (!contactId) {
-      return NextResponse.json({ error: 'No contact ID returned' }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true, contactId })
-  } catch (err) {
-    console.error('Enroll API error:', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  if (existing) {
+    // Re-enrollment: reset progress
+    await supabase.from('worker_enrollments').update({
+      name,
+      language,
+      current_week: 0,
+      jsa_signed: false,
+      jsa_signature_url: null,
+      jsa_signed_at: null,
+      enrolled_at: new Date().toISOString(),
+      next_sms_due_at: null,
+    }).eq('id', existing.id)
+    return NextResponse.json({ success: true, enrollmentId: existing.id })
   }
+
+  const { data, error } = await supabase.from('worker_enrollments').insert({
+    name,
+    phone: e164Phone,
+    language,
+    project_id: PROJECT_ID,
+    organization_id: ORG_ID,
+    current_week: 0,
+    enrolled_at: new Date().toISOString(),
+  }).select('id').single()
+
+  if (error) return NextResponse.json({ error: 'Enrollment failed' }, { status: 500 })
+  return NextResponse.json({ success: true, enrollmentId: data.id })
 }

@@ -79,7 +79,7 @@ export default function StartPage() {
       if (!res.ok) throw new Error(data.error || 'Enrollment failed')
 
       const fullName = encodeURIComponent(`${firstName.trim()} ${lastName.trim()}`)
-      router.push(`/watch?week=W00&lang=${lang}&name=${fullName}&phone=${rawPhone}`)
+      router.push(`/intro?lang=${lang}&name=${fullName}&phone=${rawPhone}`)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
       setError(msg)
