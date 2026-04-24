@@ -41,57 +41,84 @@ export async function POST(request: NextRequest) {
         next_sms_due_at: nextSmsDue.toISOString(),
       }).eq('id', enrollment.id)
 
-      await sendWeekSMS(e164Phone, nextWeek, language, worker_name)
+      const firstName = worker_name.split(' ')[0]
+      const weekStr = `W${String(nextWeek).padStart(2, '0')}`
+      const weekMsg = language === 'es'
+        ? `Hola ${firstName}, tu video Semana ${nextWeek} está listo: https://pilotsafety.training/watch?week=${weekStr}&lang=es&name=${encodeURIComponent(worker_name)}&phone=${encodeURIComponent(e164Phone)} Responde STOP para cancelar.`
+        : `Hi ${firstName}, your Week ${nextWeek} safety video is ready: https://pilotsafety.training/watch?week=${weekStr}&lang=en&name=${encodeURIComponent(worker_name)}&phone=${encodeURIComponent(e164Phone)} Reply STOP to unsubscribe.`
+      await sendSMS(e164Phone, weekMsg)
     } else {
       await supabase.from('worker_enrollments').update({
         current_week: 27,
         last_sms_sent_at: new Date().toISOString(),
         next_sms_due_at: null,
       }).eq('id', enrollment.id)
-      await sendCompletionSMS(e164Phone, worker_name, language)
+
+      const firstName = worker_name.split(' ')[0]
+      const completionMsg = language === 'es'
+        ? `¡Felicitaciones ${firstName}! Has completado el programa de seguridad Pilot Flying J. ¡Excelente trabajo!`
+        : `Congratulations ${firstName}! You have completed the Pilot Flying J Safety Training Program. Great work!`
+      await sendSMS(e164Phone, completionMsg)
     }
   }
 
   return NextResponse.json({ success: true })
 }
 
-async function sendWeekSMS(phone: string, week: number, language: string, name: string) {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID!
-  const authToken = process.env.TWILIO_AUTH_TOKEN!
-  const from = process.env.TWILIO_SAFETY_NUMBER!
-  const firstName = name.split(' ')[0]
-  const weekStr = `W${String(week).padStart(2, '0')}`
+async function sendSMS(toPhone: string, message: string) {
+  const provider = process.env.SMS_PROVIDER || 'ghl'
 
-  const body = language === 'es'
-    ? `Hola ${firstName}, tu video Semana ${week} está listo: https://pilotsafety.training/watch?week=${weekStr}&lang=es&name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)} Responde STOP para cancelar.`
-    : `Hi ${firstName}, your Week ${week} safety video is ready: https://pilotsafety.training/watch?week=${weekStr}&lang=en&name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)} Reply STOP to unsubscribe.`
+  if (provider === 'twilio') {
+    // Twilio path (for when A2P clears)
+    const accountSid = process.env.TWILIO_ACCOUNT_SID!
+    const authToken = process.env.TWILIO_AUTH_TOKEN!
+    const from = process.env.TWILIO_SAFETY_NUMBER!
+    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ To: toPhone, From: from, Body: message }).toString(),
+    })
+  } else {
+    // GHL path — use verified Safety Series number
+    const pitKey = process.env.GHL_PIT_KEY!
+    const locationId = process.env.GHL_LOCATION_ID!
+    const fromNumber = '+18654320930' // Safety Series — A2P verified
 
-  await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({ To: phone, From: from, Body: body }).toString(),
-  })
-}
+    // First find contact by phone to get contactId
+    const searchRes = await fetch(
+      `https://services.leadconnectorhq.com/contacts/?locationId=${locationId}&phone=${encodeURIComponent(toPhone)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${pitKey}`,
+          Version: '2021-07-28',
+        },
+      }
+    )
+    const searchData = await searchRes.json()
+    const contact = searchData.contacts?.[0]
+    if (!contact) {
+      console.error('GHL contact not found for phone:', toPhone)
+      return
+    }
 
-async function sendCompletionSMS(phone: string, name: string, language: string) {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID!
-  const authToken = process.env.TWILIO_AUTH_TOKEN!
-  const from = process.env.TWILIO_SAFETY_NUMBER!
-  const firstName = name.split(' ')[0]
-
-  const body = language === 'es'
-    ? `¡Felicitaciones ${firstName}! Has completado el programa de seguridad Pilot Flying J. ¡Excelente trabajo!`
-    : `Congratulations ${firstName}! You have completed the Pilot Flying J Safety Training Program. Great work!`
-
-  await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({ To: phone, From: from, Body: body }).toString(),
-  })
+    // Send SMS via conversations API
+    await fetch('https://services.leadconnectorhq.com/conversations/messages', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${pitKey}`,
+        Version: '2021-07-28',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        type: 'SMS',
+        contactId: contact.id,
+        fromNumber,
+        toNumber: toPhone,
+        message,
+      }),
+    })
+  }
 }
