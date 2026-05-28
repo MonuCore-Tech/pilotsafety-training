@@ -11,9 +11,11 @@ const labels = {
     langLabel: 'Select Language / Seleccionar Idioma',
     firstNameLabel: 'First Name',
     lastNameLabel: 'Last Name',
+    companyLabel: 'Company (Optional)',
     phoneLabel: 'Phone Number',
     firstNamePlaceholder: 'Enter first name',
     lastNamePlaceholder: 'Enter last name',
+    companyPlaceholder: 'Employer / contractor',
     phonePlaceholder: '(865) 123-4567',
     submitBtn: 'Start Safety Training',
     submitting: 'Enrolling...',
@@ -25,9 +27,11 @@ const labels = {
     langLabel: 'Select Language / Seleccionar Idioma',
     firstNameLabel: 'Nombre',
     lastNameLabel: 'Apellido',
+    companyLabel: 'Empresa (Opcional)',
     phoneLabel: 'Número de Teléfono',
     firstNamePlaceholder: 'Ingrese su nombre',
     lastNamePlaceholder: 'Ingrese su apellido',
+    companyPlaceholder: 'Empleador / contratista',
     phonePlaceholder: '(865) 123-4567',
     submitBtn: 'Comenzar Entrenamiento de Seguridad',
     submitting: 'Inscribiendo...',
@@ -40,6 +44,7 @@ export default function StartPage() {
   const [lang, setLang] = useState<'en' | 'es'>('en')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [company, setCompany] = useState('')
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -72,7 +77,7 @@ export default function StartPage() {
       const res = await fetch('/api/enroll', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), phone: rawPhone, language: lang }),
+        body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), company: company.trim() || null, phone: rawPhone, language: lang }),
       })
 
       const data = await res.json()
@@ -142,6 +147,20 @@ export default function StartPage() {
               onChange={(e) => setLastName(e.target.value)}
               placeholder={t.lastNamePlaceholder}
               autoComplete="family-name"
+              autoCapitalize="words"
+            />
+          </div>
+
+          {/* Company (optional) */}
+          <div>
+            <label htmlFor="company">{t.companyLabel}</label>
+            <input
+              id="company"
+              type="text"
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              placeholder={t.companyPlaceholder}
+              autoComplete="organization"
               autoCapitalize="words"
             />
           </div>

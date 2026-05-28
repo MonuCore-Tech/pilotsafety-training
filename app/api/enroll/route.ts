@@ -11,12 +11,13 @@ export async function POST(request: NextRequest) {
     process.env.SUPABASE_SERVICE_KEY!
   )
 
-  const { firstName, lastName, phone, language } = await request.json()
+  const { firstName, lastName, company, phone, language } = await request.json()
   if (!firstName || !phone || !language) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
   const name = `${firstName} ${lastName}`.trim()
+  const companyValue = typeof company === 'string' && company.trim() ? company.trim() : null
   const cleanPhone = phone.replace(/\D/g, '')
   const e164Phone = cleanPhone.startsWith('1') ? `+${cleanPhone}` : `+1${cleanPhone}`
 
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
     // Re-enrollment: reset progress
     await supabase.from('worker_enrollments').update({
       name,
+      company: companyValue,
       language,
       current_week: 0,
       jsa_signed: false,
@@ -44,6 +46,7 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await supabase.from('worker_enrollments').insert({
     name,
+    company: companyValue,
     phone: e164Phone,
     language,
     project_id: PROJECT_ID,
