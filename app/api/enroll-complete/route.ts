@@ -59,7 +59,7 @@ async function sendSMS(toPhone: string, message: string) {
 
     // First find contact by phone to get contactId
     const searchRes = await fetch(
-      `https://services.leadconnectorhq.com/contacts/?locationId=${locationId}&phone=${encodeURIComponent(toPhone)}`,
+      `https://services.leadconnectorhq.com/contacts/?locationId=${locationId}&query=${encodeURIComponent(toPhone.replace(/\D/g, ''))}`,
       {
         headers: {
           Authorization: `Bearer ${pitKey}`,
