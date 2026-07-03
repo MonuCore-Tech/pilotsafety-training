@@ -76,27 +76,45 @@ function buildMessage(
     : `Hi ${firstName}, your Week ${week} safety video is ready: ${link} Reply STOP to unsubscribe.`;
 }
 
-async function findGhlContactId(
+async function findOrCreateGhlContact(
   pitKey: string,
   locationId: string,
+  name: string,
   phone: string,
 ): Promise<string | null> {
+  const headers = {
+    Authorization: `Bearer ${pitKey}`,
+    "Content-Type": "application/json",
+    Version: "2021-07-28",
+  };
+
+  // Search first
   const q = phone.replace(/\D/g, "");
-  const res = await fetch(
+  const searchRes = await fetch(
     `${GHL_API_BASE}/contacts/?locationId=${locationId}&query=${encodeURIComponent(q)}`,
-    {
-      headers: {
-        Authorization: `Bearer ${pitKey}`,
-        Version: "2021-07-28",
-      },
-    },
+    { headers },
   );
-  if (!res.ok) {
-    console.error("GHL search failed:", res.status, await res.text());
-    return null;
+  if (searchRes.ok) {
+    const searchData = await searchRes.json();
+    if (searchData?.contacts?.[0]?.id) return searchData.contacts[0].id;
+  } else {
+    console.error("GHL search failed:", searchRes.status, await searchRes.text());
   }
-  const data = await res.json();
-  return data?.contacts?.[0]?.id ?? null;
+
+  // Create if not found
+  const createRes = await fetch(`${GHL_API_BASE}/contacts/`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ locationId, phone, name }),
+  });
+  const createData = await createRes.json();
+
+  if (createRes.ok && createData?.contact?.id) return createData.contact.id;
+  // GHL returns 400 with meta.contactId when the phone already exists under a different record
+  if (createData?.meta?.contactId) return createData.meta.contactId;
+
+  console.error("GHL contact create failed:", createRes.status, JSON.stringify(createData));
+  return null;
 }
 
 async function sendGhlSms(
@@ -222,8 +240,8 @@ Deno.serve(async (req) => {
         const link = buildWatchUrl(appBaseUrl, nextWeek, lang, e.name, e.phone);
         const message = buildMessage(firstName, nextWeek, lang, link, maxWeek);
 
-        // 4. Find GHL contact.
-        const contactId = await findGhlContactId(pitKey, locationId, e.phone);
+        // 4. Find or create GHL contact.
+        const contactId = await findOrCreateGhlContact(pitKey, locationId, e.name, e.phone);
         if (!contactId) {
           failed++;
           results.push({
@@ -231,7 +249,7 @@ Deno.serve(async (req) => {
             phone: e.phone,
             week: nextWeek,
             status: "failed",
-            reason: "GHL contact not found",
+            reason: "GHL contact could not be found or created",
           });
           continue;
         }

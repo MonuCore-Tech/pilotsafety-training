@@ -30,12 +30,12 @@ export async function POST(request: NextRequest) {
   const welcomeMsg = language === 'es'
     ? `¡Bienvenido ${firstName}! Tu inscripción al Programa de Seguridad Pilot Flying J está completa. Tu primer video de entrenamiento llegará en 7 días. ¡Mantente seguro!`
     : `Welcome ${firstName}! You're enrolled in the Pilot Flying J Safety Training Program. Your first training video will arrive in 7 days. Stay safe!`
-  await sendSMS(e164Phone, welcomeMsg)
+  await sendSMS(e164Phone, worker_name, welcomeMsg)
 
   return NextResponse.json({ success: true })
 }
 
-async function sendSMS(toPhone: string, message: string) {
+async function sendSMS(toPhone: string, name: string, message: string) {
   const provider = process.env.SMS_PROVIDER || 'ghl'
 
   if (provider === 'twilio') {
@@ -56,35 +56,50 @@ async function sendSMS(toPhone: string, message: string) {
     const pitKey = process.env.GHL_PIT_KEY!
     const locationId = process.env.GHL_LOCATION_ID!
     const fromNumber = '+18654320930' // Safety Series — A2P verified
+    const GHL_API_BASE = 'https://services.leadconnectorhq.com'
+    const ghlHeaders = {
+      Authorization: `Bearer ${pitKey}`,
+      'Content-Type': 'application/json',
+      Version: '2021-07-28',
+    }
 
-    // First find contact by phone to get contactId
+    // Find or create GHL contact
+    let contactId: string | null = null
+    const q = toPhone.replace(/\D/g, '')
     const searchRes = await fetch(
-      `https://services.leadconnectorhq.com/contacts/?locationId=${locationId}&query=${encodeURIComponent(toPhone.replace(/\D/g, ''))}`,
-      {
-        headers: {
-          Authorization: `Bearer ${pitKey}`,
-          Version: '2021-07-28',
-        },
-      }
+      `${GHL_API_BASE}/contacts/?locationId=${locationId}&query=${encodeURIComponent(q)}`,
+      { headers: ghlHeaders }
     )
-    const searchData = await searchRes.json()
-    const contact = searchData.contacts?.[0]
-    if (!contact) {
-      console.error('GHL contact not found for phone:', toPhone)
-      return
+    if (searchRes.ok) {
+      const searchData = await searchRes.json()
+      contactId = searchData.contacts?.[0]?.id ?? null
+    }
+
+    if (!contactId) {
+      const createRes = await fetch(`${GHL_API_BASE}/contacts/`, {
+        method: 'POST',
+        headers: ghlHeaders,
+        body: JSON.stringify({ locationId, phone: toPhone, name }),
+      })
+      const createData = await createRes.json()
+      if (createRes.ok && createData?.contact?.id) {
+        contactId = createData.contact.id
+      } else if (createData?.meta?.contactId) {
+        // GHL returns 400 with meta.contactId when phone already exists
+        contactId = createData.meta.contactId
+      } else {
+        console.error('GHL contact create failed:', createRes.status, JSON.stringify(createData))
+        return
+      }
     }
 
     // Send SMS via conversations API
-    await fetch('https://services.leadconnectorhq.com/conversations/messages', {
+    await fetch(`${GHL_API_BASE}/conversations/messages`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${pitKey}`,
-        Version: '2021-07-28',
-        'Content-Type': 'application/json',
-      },
+      headers: ghlHeaders,
       body: JSON.stringify({
         type: 'SMS',
-        contactId: contact.id,
+        contactId,
         fromNumber,
         toNumber: toPhone,
         message,

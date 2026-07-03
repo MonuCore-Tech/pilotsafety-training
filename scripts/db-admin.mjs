@@ -156,6 +156,47 @@ async function cmdRecent(limit) {
   console.log('')
 }
 
+async function cmdListCompletions(phone) {
+  const supabase = client()
+  const e164 = toE164(phone)
+  const { data, error } = await supabase
+    .from('video_completions')
+    .select('id, week_number, language, worker_name, completed_at')
+    .eq('worker_phone', e164)
+    .order('completed_at', { ascending: true })
+  if (error) fail(`Query failed: ${error.message}`)
+  console.log(`\n📋 video_completions for ${e164} (${data.length}):`)
+  console.log(JSON.stringify(data, null, 2))
+  console.log('')
+}
+
+async function cmdDeleteCompletion(id, flags) {
+  const supabase = client()
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    fail('delete-completion requires a valid row UUID (get it from list-completions).')
+  }
+  const { data: rows, error } = await supabase
+    .from('video_completions')
+    .select('id, week_number, language, worker_name, worker_phone, completed_at')
+    .eq('id', id)
+  if (error) fail(`Lookup failed: ${error.message}`)
+  if (!rows.length) fail(`No completion row with id ${id} — nothing deleted.`)
+
+  console.log(`\n🗑️  Row to DELETE:`)
+  console.log(JSON.stringify(rows[0], null, 2))
+
+  if (!flags.confirm) {
+    console.log(`\n🟡 DRY RUN — nothing deleted. Re-run with --confirm to delete this one row.\n`)
+    return
+  }
+
+  const { error: delErr } = await supabase.from('video_completions').delete().eq('id', id)
+  if (delErr) fail(`DELETE failed: ${delErr.message}`)
+
+  const { data: after } = await supabase.from('video_completions').select('id').eq('id', id)
+  console.log(after && after.length ? `\n❌ Row still present — delete did not take.\n` : `\n✅ Deleted row ${id}.\n`)
+}
+
 async function cmdGet(phone) {
   const supabase = client()
   const e164 = toE164(phone)
@@ -228,6 +269,10 @@ const flags = parseFlags(rest)
 
 if (cmd === 'recent') {
   await cmdRecent(phone)
+} else if (cmd === 'list-completions' && phone) {
+  await cmdListCompletions(phone)
+} else if (cmd === 'delete-completion' && phone) {
+  await cmdDeleteCompletion(phone, flags)
 } else if (cmd === 'find' && phone) {
   await cmdFind(phone)
 } else if (cmd === 'get' && phone) {

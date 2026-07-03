@@ -4,3 +4,4 @@ node_modules/
 .next/
 .vercel/
 *.bak
+tsconfig.tsbuildinfo
