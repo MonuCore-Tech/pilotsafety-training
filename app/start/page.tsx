@@ -20,6 +20,11 @@ const labels = {
     submitBtn: 'Start Safety Training',
     submitting: 'Enrolling...',
     required: 'Please fill in all fields.',
+    invalidPhone: 'Please enter a valid 10-digit US phone number.',
+    smsBlockedTitle: 'One more step to get your texts',
+    smsBlockedBody:
+      'This phone number previously opted out of our text messages, so your weekly safety videos cannot be delivered yet. To fix it, send the word START in a text to (865) 432-0930.',
+    smsBlockedContinue: 'Continue',
   },
   es: {
     heading: 'Entrenamiento de Seguridad Pilot Flying J',
@@ -36,6 +41,11 @@ const labels = {
     submitBtn: 'Comenzar Entrenamiento de Seguridad',
     submitting: 'Inscribiendo...',
     required: 'Por favor complete todos los campos.',
+    invalidPhone: 'Por favor ingrese un número de teléfono válido de 10 dígitos.',
+    smsBlockedTitle: 'Un paso más para recibir sus mensajes',
+    smsBlockedBody:
+      'Este número de teléfono canceló previamente nuestros mensajes de texto, por lo que sus videos semanales de seguridad aún no pueden llegar. Para arreglarlo, envíe la palabra START en un mensaje de texto al (865) 432-0930.',
+    smsBlockedContinue: 'Continuar',
   },
 }
 
@@ -48,11 +58,13 @@ export default function StartPage() {
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [blockedNextUrl, setBlockedNextUrl] = useState('')
 
   const t = labels[lang]
 
   function formatPhone(value: string) {
-    const digits = value.replace(/\D/g, '').slice(0, 10)
+    // Drop a leading country-code 1 so "1-865-123-4567" doesn't eat the last digit
+    const digits = value.replace(/\D/g, '').replace(/^1/, '').slice(0, 10)
     if (digits.length <= 3) return digits
     if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
@@ -67,8 +79,12 @@ export default function StartPage() {
     setError('')
 
     const rawPhone = phone.replace(/\D/g, '')
-    if (!firstName.trim() || !lastName.trim() || rawPhone.length < 10) {
+    if (!firstName.trim() || !lastName.trim() || !rawPhone) {
       setError(t.required)
+      return
+    }
+    if (rawPhone.length !== 10 || !/^[2-9]/.test(rawPhone)) {
+      setError(t.invalidPhone)
       return
     }
 
@@ -81,15 +97,49 @@ export default function StartPage() {
       })
 
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Enrollment failed')
+      if (!res.ok) {
+        if (data.error === 'invalid_phone') throw new Error(t.invalidPhone)
+        throw new Error(data.error || 'Enrollment failed')
+      }
 
       const fullName = encodeURIComponent(`${firstName.trim()} ${lastName.trim()}`)
-      router.push(`/intro?lang=${lang}&name=${fullName}&phone=${rawPhone}`)
+      const nextUrl = `/intro?lang=${lang}&name=${fullName}&phone=${rawPhone}`
+      if (data.smsBlocked) {
+        // Their number has an SMS block in GHL (texted STOP, or carrier
+        // block) — enrollment succeeded, but texts won't arrive until they
+        // opt back in. Show the START notice before continuing.
+        setBlockedNextUrl(nextUrl)
+        setLoading(false)
+        return
+      }
+      router.push(nextUrl)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
       setError(msg)
       setLoading(false)
     }
+  }
+
+  if (blockedNextUrl) {
+    return (
+      <div className="app-container">
+        <PilotHeader />
+        <div style={{ padding: '24px 20px' }}>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1A1A1A', marginBottom: '16px', lineHeight: 1.3 }}>
+            ⚠️ {t.smsBlockedTitle}
+          </h1>
+          <p style={{ fontSize: '16px', color: '#333', lineHeight: 1.5, marginBottom: '12px' }}>
+            {t.smsBlockedBody}
+          </p>
+          <p style={{ fontSize: '20px', fontWeight: '800', color: '#1A1A1A', marginBottom: '24px' }}>
+            📱 START → (865) 432-0930
+          </p>
+          <button type="button" className="btn-primary" onClick={() => router.push(blockedNextUrl)}>
+            {t.smsBlockedContinue}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
