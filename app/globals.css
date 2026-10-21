@@ -251,3 +251,87 @@ label {
   letter-spacing: 0.5px;
   margin-bottom: 6px;
 }
+
+.nick-card {
+  padding: 28px 20px 36px;
+}
+
+.nick-name {
+  font-size: 28px;
+  font-weight: 800;
+  color: #1A1A1A;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.nick-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #444;
+  line-height: 1.35;
+  margin: 8px 0 0;
+}
+
+.nick-company {
+  font-size: 15px;
+  color: #666;
+  margin: 4px 0 0;
+}
+
+.nick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.nick-save {
+  text-decoration: none;
+  touch-action: manipulation;
+  margin-bottom: 8px;
+}
+
+.nick-action {
+  width: 100%;
+  min-height: 56px;
+  height: auto;
+  background: #fff;
+  color: #1A1A1A;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 16px;
+  touch-action: manipulation;
+}
+
+.nick-action:active {
+  background: #f7f7f7;
+  border-color: #CC0000;
+}
+
+.nick-save:focus-visible,
+.nick-action:focus-visible {
+  outline: 3px solid #F5A800;
+  outline-offset: 2px;
+}
+
+.nick-action-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #CC0000;
+}
+
+.nick-action-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1A1A1A;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
