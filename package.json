@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "sds:list": "node scripts/sds-admin.mjs list",
+    "sds:add": "node scripts/sds-admin.mjs add"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

@@ -26,7 +26,11 @@ They click it, watch a YouTube safety video, sign their name, check the acknowle
 | `/watch` | Video + acknowledgment form |
 | `/api/video` | GET: fetch video from Supabase |
 | `/api/complete` | POST: record completion + tag GHL |
+| `/sds` | Jobsite SDS database (search / open PDFs) |
+| `/sds?lang=es` | Spanish SDS page |
+| `/sds/admin` | Token-gated SDS upload form (see below) |
 | `/api/enroll` | POST: upsert GHL contact + enroll in workflow |
+| `/api/sds/admin` | POST: upload an SDS PDF (requires `SDS_ADMIN_TOKEN`) |
 
 ## Setup
 
@@ -60,6 +64,51 @@ The `video_completions` table has already been created in production. For new en
 ```
 
 See `supabase/migrations/001_video_completions.sql` for the full SQL.
+
+The jobsite SDS table and `sds` Storage bucket are in `supabase/migrations/20261115153000_sds_documents.sql`. Apply in the same SQL Editor (or via the Supabase MCP `apply_migration` tool) on project `ueoqqioqfqarzubdqxhw`. Do not seed test rows.
+
+
+## Jobsite SDS Database
+
+Public page: https://pilotsafety.training/sds  
+Spanish: https://pilotsafety.training/sds?lang=es
+
+The page uses the shared header and the `Pilot #1357 | Plant City, Florida` badge from `lib/project.ts`. Crews can search by product name, manufacturer, trade/company, or optional hazard notes, then open or download the SDS PDF. When no sheets are posted, it shows:
+
+> No SDS sheets posted yet. Ask the Superintendent.  
+> (865) 776-2076
+
+Data lives in the shared Jobsitech Supabase project (`ueoqqioqfqarzubdqxhw`):
+
+- Table: `sds_documents` (RLS: public `SELECT` of **active** rows for project `aca2f684-b09f-4c6a-b884-acdfe77c9751` only)
+- Storage bucket: `sds` (public read; writes use the service role)
+
+Do not seed fake products. Leave the list empty until a real SDS PDF is added.
+
+### How to add an SDS
+
+Preferred (assistant / laptop), from this repo with `.env.local` or env vars `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_KEY`:
+
+```bash
+# Dry run first (prints the proposed row, uploads nothing)
+node scripts/sds-admin.mjs add --file=./Some-Product-SDS.pdf --product="Some Product" --manufacturer="Acme" --trade="Roofing" --hazard="Flammable"
+
+# Then apply
+node scripts/sds-admin.mjs add --file=./Some-Product-SDS.pdf --product="Some Product" --manufacturer="Acme" --trade="Roofing" --hazard="Flammable" --confirm
+
+node scripts/sds-admin.mjs list
+node scripts/sds-admin.mjs deactivate <id> --confirm   # unpublish; does not delete the PDF
+```
+
+Optional web form: set `SDS_ADMIN_TOKEN` in Vercel, then open:
+
+```
+https://pilotsafety.training/sds/admin?token=<SDS_ADMIN_TOKEN>
+```
+
+If the token is missing or wrong, that route returns 404. The form posts to `/api/sds/admin` (PDF only, 20 MB max) using the service role.
+
+The public QR code should point at `https://pilotsafety.training/sds`. New PDFs show up without reprinting the poster.
 
 ## Deployment
 
@@ -163,6 +212,9 @@ app/
     SignatureCanvas.tsx # Touch-friendly signature pad
   start/
     page.tsx            # Enrollment page
+  sds/
+    page.tsx            # Jobsite SDS database
+    admin/page.tsx      # Token-gated SDS upload form
   watch/
     page.tsx            # Server component wrapper
     WatchClient.tsx     # Client-side video + form
@@ -173,4 +225,8 @@ app/
 supabase/
   migrations/
     001_video_completions.sql
+    20261115153000_sds_documents.sql
+scripts/
+  db-admin.mjs
+  sds-admin.mjs
 ```
