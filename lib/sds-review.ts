@@ -46,6 +46,14 @@ export async function approveSubmission(
   supabase: SupabaseClient,
   submissionId: string
 ): Promise<{ documents: number; libraryId: string | null }> {
+  return publishSubmission(supabase, submissionId, 'approved')
+}
+
+export async function publishSubmission(
+  supabase: SupabaseClient,
+  submissionId: string,
+  finalStatus: 'auto_published' | 'approved' = 'auto_published'
+): Promise<{ documents: number; libraryId: string | null }> {
   const { data: rows, error } = await supabase
     .from('sds_submissions')
     .select(
@@ -56,7 +64,12 @@ export async function approveSubmission(
   if (error) throw new Error(error.message)
   if (!rows?.length) throw new Error('Submission not found')
   const sub = rows[0] as SubmissionRow
-  if (sub.status !== 'pending') throw new Error(`Submission is ${sub.status}, not pending`)
+  if (sub.status === 'auto_published' || sub.status === 'approved') {
+    return { documents: 0, libraryId: null }
+  }
+  if (sub.status !== 'draft' && sub.status !== 'pending') {
+    throw new Error(`Submission is ${sub.status}, not publishable`)
+  }
 
   const { data: files, error: fileErr } = await supabase
     .from('sds_submission_files')
@@ -161,13 +174,14 @@ export async function approveSubmission(
   const { error: closeErr } = await supabase
     .from('sds_submissions')
     .update({
-      status: 'approved',
+      status: finalStatus,
+      complete_token_hash: null,
       reviewed_at: new Date().toISOString(),
       approved_library_id: libraryId,
       updated_at: new Date().toISOString(),
     })
     .eq('id', sub.id)
-    .eq('status', 'pending')
+    .in('status', ['draft', 'pending'])
   if (closeErr) throw new Error(closeErr.message)
 
   return { documents: published, libraryId }
@@ -197,5 +211,64 @@ export async function rejectSubmission(
     })
     .eq('id', submissionId)
     .eq('status', 'pending')
+  if (updErr) throw new Error(updErr.message)
+}
+
+export async function loadPublishedDocuments(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from('sds_documents')
+    .select(
+      'id, product_name, manufacturer, trade, company, poc_name, poc_phone, file_path, uploaded_at, active'
+    )
+    .eq('project_id', PILOT_PROJECT_ID)
+    .eq('active', true)
+    .order('uploaded_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return data || []
+}
+
+export async function loadPublishedLibraries(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from('sds_libraries')
+    .select('id, name, company, trade, url, poc_name, poc_phone, created_at, active')
+    .eq('project_id', PILOT_PROJECT_ID)
+    .eq('active', true)
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true })
+  if (error) throw new Error(error.message)
+  return data || []
+}
+
+export async function deactivateDocument(supabase: SupabaseClient, id: string) {
+  const { data: rows, error } = await supabase
+    .from('sds_documents')
+    .select('id, product_name, active, project_id')
+    .eq('id', id)
+    .eq('project_id', PILOT_PROJECT_ID)
+  if (error) throw new Error(error.message)
+  if (!rows?.length) throw new Error('SDS document not found')
+  if (!rows[0].active) return
+  const { error: updErr } = await supabase
+    .from('sds_documents')
+    .update({ active: false })
+    .eq('id', id)
+    .eq('project_id', PILOT_PROJECT_ID)
+  if (updErr) throw new Error(updErr.message)
+}
+
+export async function deactivateLibrary(supabase: SupabaseClient, id: string) {
+  const { data: rows, error } = await supabase
+    .from('sds_libraries')
+    .select('id, name, active, project_id')
+    .eq('id', id)
+    .eq('project_id', PILOT_PROJECT_ID)
+  if (error) throw new Error(error.message)
+  if (!rows?.length) throw new Error('SDS library not found')
+  if (!rows[0].active) return
+  const { error: updErr } = await supabase
+    .from('sds_libraries')
+    .update({ active: false })
+    .eq('id', id)
+    .eq('project_id', PILOT_PROJECT_ID)
   if (updErr) throw new Error(updErr.message)
 }

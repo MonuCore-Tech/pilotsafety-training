@@ -13,11 +13,11 @@
 //   node scripts/sds-admin.mjs list
 //   node scripts/sds-admin.mjs add --file ./sheet.pdf --product "Name" \
 //        [--manufacturer "Acme"] [--trade "Roofing"] [--hazard "Flammable"] [--confirm]
-//   node scripts/sds-admin.mjs deactivate <id> [--confirm]
+//   node scripts/sds-admin.mjs deactivate <id> [--confirm]   (alias: remove)
 //   node scripts/sds-admin.mjs list-libraries
 //   node scripts/sds-admin.mjs add-library --name="SPATCO — Fuel Systems SDS Library" \
 //        --url="https://spatco.sds.center/" [--company="SPATCO"] [--trade="Fuel Systems"] [--sort=10] [--confirm]
-//   node scripts/sds-admin.mjs deactivate-library <id> [--confirm]
+//   node scripts/sds-admin.mjs deactivate-library <id> [--confirm]   (alias: remove-library)
 //   node scripts/sds-admin.mjs list-pending
 //   node scripts/sds-admin.mjs approve <submission-id> [--confirm]
 //   node scripts/sds-admin.mjs reject <submission-id> [--confirm]
@@ -510,13 +510,13 @@ if (cmd === 'list') {
   await cmdList()
 } else if (cmd === 'add') {
   await cmdAdd(parseFlags(process.argv.slice(3)))
-} else if (cmd === 'deactivate' && maybeId) {
+} else if ((cmd === 'deactivate' || cmd === 'remove') && maybeId) {
   await cmdDeactivate(maybeId, parseFlags(rest))
 } else if (cmd === 'list-libraries') {
   await cmdListLibraries()
 } else if (cmd === 'add-library') {
   await cmdAddLibrary(parseFlags(process.argv.slice(3)))
-} else if (cmd === 'deactivate-library' && maybeId) {
+} else if ((cmd === 'deactivate-library' || cmd === 'remove-library') && maybeId) {
   await cmdDeactivateLibrary(maybeId, parseFlags(rest))
 } else if (cmd === 'list-pending') {
   await cmdListPending()
@@ -529,10 +529,10 @@ if (cmd === 'list') {
 
   node scripts/sds-admin.mjs list
   node scripts/sds-admin.mjs add --file=./sheet.pdf --product="Name" [--manufacturer="Acme"] [--trade="Roofing"] [--hazard="Flammable"] [--confirm]
-  node scripts/sds-admin.mjs deactivate <id> [--confirm]
+  node scripts/sds-admin.mjs deactivate <id> [--confirm]   (alias: remove)
   node scripts/sds-admin.mjs list-libraries
   node scripts/sds-admin.mjs add-library --name="SPATCO — Fuel Systems SDS Library" --url="https://spatco.sds.center/" [--company="SPATCO"] [--trade="Fuel Systems"] [--sort=10] [--confirm]
-  node scripts/sds-admin.mjs deactivate-library <id> [--confirm]
+  node scripts/sds-admin.mjs deactivate-library <id> [--confirm]   (alias: remove-library)
   node scripts/sds-admin.mjs list-pending
   node scripts/sds-admin.mjs approve <submission-id> [--confirm]
   node scripts/sds-admin.mjs reject <submission-id> [--confirm]

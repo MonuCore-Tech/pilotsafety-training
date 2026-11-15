@@ -4,6 +4,7 @@ export const runtime = 'nodejs'
 import { NextRequest, NextResponse } from 'next/server'
 import { PILOT_PROJECT_ID } from '@/lib/project'
 import { SDS_PENDING_BUCKET } from '@/lib/sds'
+import { publishSubmission } from '@/lib/sds-review'
 import { sdsServiceClient, tokenMatches } from '@/lib/sds-server'
 
 export async function POST(request: NextRequest) {
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (!tokenMatches(completeToken, row.complete_token_hash)) {
     return NextResponse.json({ error: 'Submission not found' }, { status: 404 })
   }
-  if (row.status === 'pending' || row.status === 'approved') {
+  if (row.status === 'pending' || row.status === 'approved' || row.status === 'auto_published') {
     return NextResponse.json({ ok: true, thankYou: '/sds/submit/thankyou' })
   }
   if (row.status !== 'draft') {
@@ -69,17 +70,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { error: updErr } = await supabase
-    .from('sds_submissions')
-    .update({
-      status: 'pending',
-      complete_token_hash: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', row.id)
-    .eq('status', 'draft')
-  if (updErr) {
-    return NextResponse.json({ error: 'Could not finish submission' }, { status: 500 })
+  try {
+    await publishSubmission(supabase, row.id, 'auto_published')
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not publish submission'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 
   return NextResponse.json({ ok: true, thankYou: '/sds/submit/thankyou' })

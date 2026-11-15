@@ -3,7 +3,12 @@ export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { adminTokenOk, getProvidedAdminToken } from '@/lib/sds-admin'
-import { approveSubmission, rejectSubmission } from '@/lib/sds-review'
+import {
+  approveSubmission,
+  deactivateDocument,
+  deactivateLibrary,
+  rejectSubmission,
+} from '@/lib/sds-review'
 import { sdsServiceClient } from '@/lib/sds-server'
 
 export async function POST(request: NextRequest) {
@@ -36,9 +41,17 @@ export async function POST(request: NextRequest) {
       await rejectSubmission(supabase, id, note)
       return NextResponse.json({ ok: true, action })
     }
-    return NextResponse.json({ error: 'action must be approve or reject' }, { status: 400 })
+    if (action === 'deactivate-document' || action === 'remove-document') {
+      await deactivateDocument(supabase, id)
+      return NextResponse.json({ ok: true, action })
+    }
+    if (action === 'deactivate-library' || action === 'remove-library') {
+      await deactivateLibrary(supabase, id)
+      return NextResponse.json({ ok: true, action })
+    }
+    return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Review failed'
+    const message = err instanceof Error ? err.message : 'Action failed'
     return NextResponse.json({ error: message }, { status: 400 })
   }
 }

@@ -5,6 +5,8 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **SDS submissions auto-publish.** `/sds/submit` posts PDFs and library links to public `/sds` immediately (status `auto_published` in the submissions log). Thank-you copy says the SDS is now posted. Bad entries can be taken down with **Remove from /sds** on `/sds/admin` or `sds-admin.mjs deactivate` / `remove-library`. Honeypot, rate limit, PDF-only/20 MB checks, and service-role-only writes are unchanged.
+
 - **Subcontractor SDS submission** at `/sds/submit` (EN + `?lang=es`) with a project-identified thank-you page. Submissions stay `pending` in `sds_submissions` / private bucket `sds-pending` until approved. Approve copies PDFs to the public `sds` bucket and/or creates an `sds_libraries` row, carrying company and SDS POC onto the public `/sds` cards. Review via token-gated `/sds/admin` or `node scripts/sds-admin.mjs list-pending` / `approve` / `reject`.
 
 - **Subcontractor SDS libraries** on `/sds` (EN + `?lang=es`), shown above the jobsite PDF list. New table `sds_libraries` (public `SELECT` of active rows for Pilot #1357). First entry is SPATCO — Fuel Systems SDS Library (`https://spatco.sds.center/`). Add more with `node scripts/sds-admin.mjs add-library --name="..." --url="https://..." --confirm`. The PDF empty state still shows when no jobsite PDFs are posted.

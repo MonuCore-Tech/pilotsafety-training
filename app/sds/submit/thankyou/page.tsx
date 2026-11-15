@@ -13,14 +13,14 @@ const copy = {
     subtitle: 'SDS Submission',
     heading: 'Thank you',
     body: (label: string) =>
-      `Your SDS submission for ${label} has been received and is pending review by the Superintendent. Approved sheets and libraries will appear on the jobsite SDS page.`,
+      `Your SDS for ${label} is now posted on the jobsite SDS page.`,
     back: 'Back to the SDS page',
   },
   es: {
     subtitle: 'Envío de SDS',
     heading: 'Gracias',
     body: (label: string) =>
-      `Su envío de SDS para ${label} se recibió y está pendiente de revisión por el Superintendente. Las hojas y bibliotecas aprobadas aparecerán en la página SDS del sitio.`,
+      `Su SDS para ${label} ya está publicada en la página SDS del sitio.`,
     back: 'Volver a la página SDS',
   },
 }

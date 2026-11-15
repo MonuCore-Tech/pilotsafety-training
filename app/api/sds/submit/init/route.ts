@@ -14,6 +14,7 @@ import {
   normalizeHttpsUrl,
   slugProductName,
 } from '@/lib/sds'
+import { publishSubmission } from '@/lib/sds-review'
 import {
   clientIp,
   hashIp,
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
       poc_email: pocEmail,
       library_url: libraryUrl,
       notes,
-      status: urlOnly ? 'pending' : 'draft',
+      status: 'draft',
       complete_token_hash: token?.hash || null,
       ip_hash: ip,
     })
@@ -114,6 +115,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (urlOnly) {
+    try {
+      await publishSubmission(supabase, submission.id, 'auto_published')
+    } catch {
+      return NextResponse.json({ error: 'Could not publish. Try again.' }, { status: 500 })
+    }
     return NextResponse.json({ ok: true, thankYou: '/sds/submit/thankyou' })
   }
 

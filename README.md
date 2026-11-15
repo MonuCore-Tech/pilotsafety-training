@@ -29,8 +29,8 @@ They click it, watch a YouTube safety video, sign their name, check the acknowle
 | `/sds` | Jobsite SDS database (search / open PDFs) |
 | `/sds?lang=es` | Spanish SDS page |
 | `/sds/submit` | Subcontractor SDS / library submission form |
-| `/sds/submit/thankyou` | Submission received (pending review) |
-| `/sds/admin` | Token-gated SDS upload form and pending review (see below) |
+| `/sds/submit/thankyou` | Submission posted confirmation |
+| `/sds/admin` | Token-gated SDS upload form and remove-from-/sds tools (see below) |
 | `/api/enroll` | POST: upsert GHL contact + enroll in workflow |
 | `/api/sds/admin` | POST: upload an SDS PDF (requires `SDS_ADMIN_TOKEN`) |
 
@@ -84,7 +84,7 @@ Data lives in the shared Jobsitech Supabase project (`ueoqqioqfqarzubdqxhw`):
 
 - Table: `sds_documents` (RLS: public `SELECT` of **active** rows for project `aca2f684-b09f-4c6a-b884-acdfe77c9751` only)
 - Table: `sds_libraries` (same RLS; external subcontractor SDS library links shown above the PDF list)
-- Tables: `sds_submissions`, `sds_submission_files` (pending review only; **not** publicly readable)
+- Tables: `sds_submissions`, `sds_submission_files` (submission log, including `auto_published`; **not** publicly readable)
 - Storage bucket: `sds` (public read; writes use the service role)
 - Storage bucket: `sds-pending` (private; signed uploads via the submit API, service-role only)
 
@@ -120,29 +120,31 @@ node scripts/sds-admin.mjs deactivate-library <id> --confirm
 
 The URL must be `https://`. Re-running `add-library` with the same URL updates the existing row instead of inserting a duplicate.
 
-### How to review a subcontractor submission
+### How subcontractor submissions are published
 
 Public form: https://pilotsafety.training/sds/submit  
 Thank-you: https://pilotsafety.training/sds/submit/thankyou
 
-Pending items do **not** appear on `/sds` until they are approved.
+Submissions are published immediately to `/sds` (no review step). PDFs are copied into the public `sds` bucket as `sds_documents` rows, and library links become `sds_libraries` rows. Company, trade, and SDS POC (name, phone, and email stored; company + name + phone shown on `/sds`) are carried onto the public entries. A log row is kept in `sds_submissions` with status `auto_published`. There is no public write access to tables or buckets; the API uses the service role, with a honeypot, rate limit, and PDF-only / 20 MB validation.
+
+### How to take down a bad entry
 
 From this repo (dry-run first):
 
 ```bash
-node scripts/sds-admin.mjs list-pending
-node scripts/sds-admin.mjs approve <submission-id>
-node scripts/sds-admin.mjs approve <submission-id> --confirm
-node scripts/sds-admin.mjs reject <submission-id> --confirm
+node scripts/sds-admin.mjs list
+node scripts/sds-admin.mjs list-libraries
+node scripts/sds-admin.mjs deactivate <document-id> --confirm
+node scripts/sds-admin.mjs remove-library <library-id> --confirm
 ```
 
-Or open the token-gated admin page and use Approve / Reject:
+`remove` and `remove-library` are aliases for `deactivate` / `deactivate-library`. They unpublish the entry (`active = false`) without deleting the file.
+
+Or open the token-gated admin page and use **Remove from /sds**:
 
 ```
 https://pilotsafety.training/sds/admin?token=<SDS_ADMIN_TOKEN>
 ```
-
-Approve copies each uploaded PDF from the private `sds-pending` bucket into the public `sds` bucket and creates `sds_documents` rows, and/or creates (or updates) an `sds_libraries` row for a submitted library URL. Company name and the SDS point of contact (name, phone, and email stored; company + name + phone shown on `/sds`) are copied onto the published entries.
 
 
 Optional web form: set `SDS_ADMIN_TOKEN` in Vercel, then open:
@@ -273,6 +275,7 @@ supabase/
     20261115153000_sds_documents.sql
     20261115154500_sds_libraries.sql
     20261115155000_sds_submissions.sql
+    20261115155500_sds_auto_publish.sql
 scripts/
   db-admin.mjs
   sds-admin.mjs
