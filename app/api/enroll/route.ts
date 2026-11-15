@@ -2,8 +2,13 @@ export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-const PROJECT_ID = 'd941a7bf-dd9a-4896-976d-47f8ab477528'
-const ORG_ID = '94cd13db-ba95-4def-9196-27d186097448'
+// Prefer env so the site can be retargeted without a code change.
+// Fallback is #1357 Plant City so a production deploy works even before
+// PILOT_PROJECT_ID is set in Vercel. Never fall back to #352 Fort Myers.
+const PROJECT_ID =
+  process.env.PILOT_PROJECT_ID ?? 'aca2f684-b09f-4c6a-b884-acdfe77c9751'
+const ORG_ID =
+  process.env.PILOT_ORGANIZATION_ID ?? '94cd13db-ba95-4def-9196-27d186097448'
 
 // Returns +1XXXXXXXXXX or null. Accepts a leading country-code 1; rejects
 // anything that isn't a full 10-digit US number (area code can't start 0/1).
@@ -54,25 +59,33 @@ export async function POST(request: NextRequest) {
   }
   const smsBlocked = await isSmsBlocked(e164Phone)
 
-  // Check if already enrolled
+  // Look up by phone *and* current project. A #352 (or other site) row with
+  // the same phone must not be reused — #1357 starts fresh. There is no
+  // unique constraint on phone, so a returning #352 worker gets a new
+  // #1357 enrollment and the old row stays on #352, opted out.
   const { data: existing } = await supabase
     .from('worker_enrollments')
     .select('id')
     .eq('phone', e164Phone)
+    .eq('project_id', PROJECT_ID)
     .maybeSingle()
 
   if (existing) {
-    // Re-enrollment: reset progress
+    // Re-enrollment on this same project: reset progress and clear opt-out
+    // so weekly texts can start again after they complete JSA.
     await supabase.from('worker_enrollments').update({
       name,
       company: companyValue,
       language,
+      organization_id: ORG_ID,
+      project_id: PROJECT_ID,
       current_week: 0,
       jsa_signed: false,
       jsa_signature_url: null,
       jsa_signed_at: null,
       enrolled_at: new Date().toISOString(),
       next_sms_due_at: null,
+      sms_opted_out_at: null,
     }).eq('id', existing.id)
     return NextResponse.json({ success: true, enrollmentId: existing.id, smsBlocked })
   }
