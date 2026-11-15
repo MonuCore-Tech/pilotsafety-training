@@ -1,13 +1,10 @@
 import { Suspense } from 'react'
 import ThankYouClient from './ThankYouClient'
+import PageLoading from '../components/PageLoading'
 
 export default function ThankYouPage() {
   return (
-    <Suspense fallback={
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <p style={{ color: '#666' }}>Loading...</p>
-      </div>
-    }>
+    <Suspense fallback={<PageLoading />}>
       <ThankYouClient />
     </Suspense>
   )
