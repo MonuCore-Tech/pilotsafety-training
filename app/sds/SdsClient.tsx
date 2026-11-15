@@ -15,6 +15,19 @@ export type SdsListItem = {
   trade: string | null
   hazardNotes: string | null
   url: string
+  company: string | null
+  pocName: string | null
+  pocPhone: string | null
+}
+
+export type SdsLibraryItem = {
+  id: string
+  name: string
+  trade: string | null
+  url: string
+  company: string | null
+  pocName: string | null
+  pocPhone: string | null
 }
 
 const copy = {
@@ -23,6 +36,10 @@ const copy = {
     heading: 'Safety Data Sheets',
     intro:
       'Search the jobsite SDS library by product, manufacturer, or trade. Tap a sheet to open or download the PDF.',
+    librariesHeading: 'Subcontractor SDS Libraries',
+    librariesIntro:
+      "Open a subcontractor's own SDS library to look up their products.",
+    openLibrary: 'Open SDS library',
     searchLabel: 'Search',
     searchPlaceholder: 'Product, manufacturer, or trade',
     empty: 'No SDS sheets posted yet. Ask the Superintendent.',
@@ -31,6 +48,9 @@ const copy = {
     trade: 'Trade / Company',
     hazard: 'Hazard notes',
     open: 'Open SDS PDF',
+    poc: 'SDS contact',
+    company: 'Company',
+    submitCta: 'Subcontractors: submit an SDS or library',
     count: (n: number) => (n === 1 ? '1 sheet' : `${n} sheets`),
   },
   es: {
@@ -38,6 +58,10 @@ const copy = {
     heading: 'Hojas de Datos de Seguridad',
     intro:
       'Busque en la biblioteca SDS del sitio por producto, fabricante u oficio. Toque una hoja para abrir o descargar el PDF.',
+    librariesHeading: 'Bibliotecas SDS de Subcontratistas',
+    librariesIntro:
+      'Abra la biblioteca SDS de un subcontratista para consultar sus productos.',
+    openLibrary: 'Abrir biblioteca SDS',
     searchLabel: 'Buscar',
     searchPlaceholder: 'Producto, fabricante u oficio',
     empty: 'Aún no hay hojas SDS publicadas. Consulte al Superintendente.',
@@ -46,16 +70,51 @@ const copy = {
     trade: 'Oficio / Compañía',
     hazard: 'Notas de peligro',
     open: 'Abrir PDF de SDS',
+    poc: 'Contacto SDS',
+    company: 'Compañía',
+    submitCta: 'Subcontratistas: envíe una hoja SDS o una biblioteca',
     count: (n: number) => (n === 1 ? '1 hoja' : `${n} hojas`),
   },
+}
+
+
+function PocBlock({
+  company,
+  pocName,
+  pocPhone,
+  labels,
+}: {
+  company: string | null
+  pocName: string | null
+  pocPhone: string | null
+  labels: { company: string; poc: string }
+}) {
+  if (!company && !pocName && !pocPhone) return null
+  return (
+    <div className="sds-card-poc">
+      {company && (
+        <div className="sds-card-meta">
+          <span className="sds-card-label">{labels.company}</span> {company}
+        </div>
+      )}
+      {(pocName || pocPhone) && (
+        <div className="sds-card-meta">
+          <span className="sds-card-label">{labels.poc}</span>{' '}
+          {[pocName, pocPhone].filter(Boolean).join(' · ')}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function SdsClient({
   lang,
   items,
+  libraries,
 }: {
   lang: 'en' | 'es'
   items: SdsListItem[]
+  libraries: SdsLibraryItem[]
 }) {
   const router = useRouter()
   const t = copy[lang]
@@ -119,6 +178,36 @@ export default function SdsClient({
           {t.intro}
         </p>
 
+        {libraries.length > 0 && (
+          <section className="sds-libraries" aria-labelledby="sds-libraries-heading">
+            <h2 id="sds-libraries-heading" className="sds-section-heading">
+              {t.librariesHeading}
+            </h2>
+            <p className="sds-section-intro">{t.librariesIntro}</p>
+            <ul className="sds-list">
+              {libraries.map((lib) => (
+                <li key={lib.id}>
+                  <a
+                    className="sds-card"
+                    href={lib.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div className="sds-card-name">{lib.name}</div>
+                    {lib.trade && (
+                      <div className="sds-card-meta">
+                        <span className="sds-card-label">{t.trade}</span> {lib.trade}
+                      </div>
+                    )}
+                    <PocBlock company={lib.company} pocName={lib.pocName} pocPhone={lib.pocPhone} labels={t} />
+                    <div className="sds-card-cta">{t.openLibrary}</div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {items.length > 0 && (
           <div style={{ marginBottom: '16px' }}>
             <label htmlFor="sds-search">{t.searchLabel}</label>
@@ -173,12 +262,19 @@ export default function SdsClient({
                       <span className="sds-card-label">{t.hazard}</span> {item.hazardNotes}
                     </div>
                   )}
+                  <PocBlock company={item.company} pocName={item.pocName} pocPhone={item.pocPhone} labels={t} />
                   <div className="sds-card-cta">{t.open}</div>
                 </a>
               </li>
             ))}
           </ul>
         )}
+
+        <p className="sds-submit-link-wrap">
+          <a className="sds-submit-link" href={lang === 'es' ? '/sds/submit?lang=es' : '/sds/submit'}>
+            {t.submitCta}
+          </a>
+        </p>
       </div>
     </div>
   )

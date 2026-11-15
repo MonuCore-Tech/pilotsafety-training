@@ -456,3 +456,119 @@ input[type="file"]:focus {
   font-weight: 700;
   color: #CC0000;
 }
+
+.sds-libraries {
+  margin: 0 0 28px;
+}
+
+.sds-section-heading {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1A1A1A;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+.sds-section-intro {
+  font-size: 15px;
+  color: #444;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.sds-submit-link-wrap {
+  margin-top: 28px;
+  text-align: center;
+}
+
+.sds-submit-link {
+  font-size: 15px;
+  font-weight: 700;
+  color: #CC0000;
+  text-decoration: none;
+}
+
+.sds-card-poc {
+  margin-top: 6px;
+}
+
+.sds-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+textarea {
+  width: 100%;
+  min-height: 104px;
+  padding: 14px 16px;
+  font-size: 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  resize: vertical;
+}
+
+textarea:focus {
+  border-color: #CC0000;
+}
+
+.sds-file-rows {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sds-file-rows li {
+  position: relative;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 12px 44px 12px 12px;
+}
+
+.sds-file-name {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sds-remove-file {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: #CC0000;
+}
+
+.sds-admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sds-reject-btn {
+  width: 100%;
+  min-height: 56px;
+  background: #fff;
+  color: #CC0000;
+  font-size: 18px;
+  font-weight: 700;
+  border: 2px solid #CC0000;
+  border-radius: 8px;
+  cursor: pointer;
+}

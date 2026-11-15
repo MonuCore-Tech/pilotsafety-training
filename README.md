@@ -28,7 +28,9 @@ They click it, watch a YouTube safety video, sign their name, check the acknowle
 | `/api/complete` | POST: record completion + tag GHL |
 | `/sds` | Jobsite SDS database (search / open PDFs) |
 | `/sds?lang=es` | Spanish SDS page |
-| `/sds/admin` | Token-gated SDS upload form (see below) |
+| `/sds/submit` | Subcontractor SDS / library submission form |
+| `/sds/submit/thankyou` | Submission received (pending review) |
+| `/sds/admin` | Token-gated SDS upload form and pending review (see below) |
 | `/api/enroll` | POST: upsert GHL contact + enroll in workflow |
 | `/api/sds/admin` | POST: upload an SDS PDF (requires `SDS_ADMIN_TOKEN`) |
 
@@ -65,7 +67,7 @@ The `video_completions` table has already been created in production. For new en
 
 See `supabase/migrations/001_video_completions.sql` for the full SQL.
 
-The jobsite SDS table and `sds` Storage bucket are in `supabase/migrations/20261115153000_sds_documents.sql`. Apply in the same SQL Editor (or via the Supabase MCP `apply_migration` tool) on project `ueoqqioqfqarzubdqxhw`. Do not seed test rows.
+The jobsite SDS table and `sds` Storage bucket are in `supabase/migrations/20261115153000_sds_documents.sql`. Subcontractor library links are in `supabase/migrations/20261115154500_sds_libraries.sql`. Apply in the same SQL Editor (or via the Supabase MCP `apply_migration` tool) on project `ueoqqioqfqarzubdqxhw`. Do not seed test rows.
 
 
 ## Jobsite SDS Database
@@ -81,9 +83,12 @@ The page uses the shared header and the `Pilot #1357 | Plant City, Florida` badg
 Data lives in the shared Jobsitech Supabase project (`ueoqqioqfqarzubdqxhw`):
 
 - Table: `sds_documents` (RLS: public `SELECT` of **active** rows for project `aca2f684-b09f-4c6a-b884-acdfe77c9751` only)
+- Table: `sds_libraries` (same RLS; external subcontractor SDS library links shown above the PDF list)
+- Tables: `sds_submissions`, `sds_submission_files` (pending review only; **not** publicly readable)
 - Storage bucket: `sds` (public read; writes use the service role)
+- Storage bucket: `sds-pending` (private; signed uploads via the submit API, service-role only)
 
-Do not seed fake products. Leave the list empty until a real SDS PDF is added.
+Do not seed fake product PDFs. Leave the PDF list empty until a real SDS PDF is added. Subcontractor libraries (for example SPATCO) are real links, not test data.
 
 ### How to add an SDS
 
@@ -99,6 +104,46 @@ node scripts/sds-admin.mjs add --file=./Some-Product-SDS.pdf --product="Some Pro
 node scripts/sds-admin.mjs list
 node scripts/sds-admin.mjs deactivate <id> --confirm   # unpublish; does not delete the PDF
 ```
+
+### How to add a subcontractor SDS library
+
+Libraries appear in the **Subcontractor SDS Libraries** section at the top of `/sds` and open in a new tab. Dry-run first:
+
+```bash
+node scripts/sds-admin.mjs add-library --name="Company — Trade SDS Library" --url="https://example.com/sds" --company="Company" --trade="Trade" --sort=20
+
+node scripts/sds-admin.mjs add-library --name="Company — Trade SDS Library" --url="https://example.com/sds" --company="Company" --trade="Trade" --sort=20 --confirm
+
+node scripts/sds-admin.mjs list-libraries
+node scripts/sds-admin.mjs deactivate-library <id> --confirm
+```
+
+The URL must be `https://`. Re-running `add-library` with the same URL updates the existing row instead of inserting a duplicate.
+
+### How to review a subcontractor submission
+
+Public form: https://pilotsafety.training/sds/submit  
+Thank-you: https://pilotsafety.training/sds/submit/thankyou
+
+Pending items do **not** appear on `/sds` until they are approved.
+
+From this repo (dry-run first):
+
+```bash
+node scripts/sds-admin.mjs list-pending
+node scripts/sds-admin.mjs approve <submission-id>
+node scripts/sds-admin.mjs approve <submission-id> --confirm
+node scripts/sds-admin.mjs reject <submission-id> --confirm
+```
+
+Or open the token-gated admin page and use Approve / Reject:
+
+```
+https://pilotsafety.training/sds/admin?token=<SDS_ADMIN_TOKEN>
+```
+
+Approve copies each uploaded PDF from the private `sds-pending` bucket into the public `sds` bucket and creates `sds_documents` rows, and/or creates (or updates) an `sds_libraries` row for a submitted library URL. Company name and the SDS point of contact (name, phone, and email stored; company + name + phone shown on `/sds`) are copied onto the published entries.
+
 
 Optional web form: set `SDS_ADMIN_TOKEN` in Vercel, then open:
 
@@ -226,6 +271,8 @@ supabase/
   migrations/
     001_video_completions.sql
     20261115153000_sds_documents.sql
+    20261115154500_sds_libraries.sql
+    20261115155000_sds_submissions.sql
 scripts/
   db-admin.mjs
   sds-admin.mjs

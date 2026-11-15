@@ -22,7 +22,7 @@ other side first:
 ~/Projects/Super_CRM/Jobsitech/supabase/migrations/
 ```
 
-- This repo owns: `video_completions`, `sds_documents`, the public Storage bucket `sds`, and the weekly-SMS `pg_cron` job.
+- This repo owns: `video_completions`, `sds_documents`, `sds_libraries`, `sds_submissions`, `sds_submission_files`, the public Storage bucket `sds`, the private bucket `sds-pending`, and the weekly-SMS `pg_cron` job.
 - Jobsitech owns everything else.
 
 Full context and the decision to keep the repos separate (2026-06-02) lives in:
