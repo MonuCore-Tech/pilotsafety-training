@@ -59,6 +59,25 @@ body {
   text-transform: uppercase;
 }
 
+.project-id-bar {
+  background: #ffffff;
+  border-bottom: 3px solid #F5A800;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.project-id-badge {
+  display: inline-block;
+  background: #F5A800;
+  color: #1A1A1A;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+  border: 1px solid #CC0000;
+}
+
 input[type="text"],
 input[type="tel"],
 input[type="email"] {

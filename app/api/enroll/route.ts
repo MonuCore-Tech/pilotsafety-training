@@ -1,14 +1,10 @@
 export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { PILOT_ORGANIZATION_ID, PILOT_PROJECT_ID } from '@/lib/project'
 
-// Prefer env so the site can be retargeted without a code change.
-// Fallback is #1357 Plant City so a production deploy works even before
-// PILOT_PROJECT_ID is set in Vercel. Never fall back to #352 Fort Myers.
-const PROJECT_ID =
-  process.env.PILOT_PROJECT_ID ?? 'aca2f684-b09f-4c6a-b884-acdfe77c9751'
-const ORG_ID =
-  process.env.PILOT_ORGANIZATION_ID ?? '94cd13db-ba95-4def-9196-27d186097448'
+const PROJECT_ID = PILOT_PROJECT_ID
+const ORG_ID = PILOT_ORGANIZATION_ID
 
 // Returns +1XXXXXXXXXX or null. Accepts a leading country-code 1; rejects
 // anything that isn't a full 10-digit US number (area code can't start 0/1).
