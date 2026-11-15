@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import PilotHeader from '../components/PilotHeader'
+import { SMS_CONSENT_TEXT } from '@/lib/sms-consent'
 
 const labels = {
   en: {
@@ -25,6 +26,7 @@ const labels = {
     smsBlockedBody:
       'This phone number previously opted out of our text messages, so your weekly safety videos cannot be delivered yet. To fix it, send the word START in a text to (865) 432-0930.',
     smsBlockedContinue: 'Continue',
+    smsConsentOptional: 'Optional. Your safety training does not depend on this.',
   },
   es: {
     heading: 'Entrenamiento de Seguridad Pilot Flying J',
@@ -46,6 +48,7 @@ const labels = {
     smsBlockedBody:
       'Este número de teléfono canceló previamente nuestros mensajes de texto, por lo que sus videos semanales de seguridad aún no pueden llegar. Para arreglarlo, envíe la palabra START en un mensaje de texto al (865) 432-0930.',
     smsBlockedContinue: 'Continuar',
+    smsConsentOptional: 'Opcional. Su capacitación de seguridad no depende de esto.',
   },
 }
 
@@ -59,6 +62,8 @@ export default function StartPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [blockedNextUrl, setBlockedNextUrl] = useState('')
+  // Unchecked by default and never required — see SMS_CONSENT_TEXT.
+  const [smsConsent, setSmsConsent] = useState(false)
 
   const t = labels[lang]
 
@@ -93,7 +98,7 @@ export default function StartPage() {
       const res = await fetch('/api/enroll', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), company: company.trim() || null, phone: rawPhone, language: lang }),
+        body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), company: company.trim() || null, phone: rawPhone, language: lang, smsConsent }),
       })
 
       const data = await res.json()
@@ -227,6 +232,53 @@ export default function StartPage() {
               autoComplete="tel"
               inputMode="numeric"
             />
+          </div>
+
+          {/* SMS consent. Unchecked by default, never required, and placed
+              directly under the phone field so the permission sits with the
+              number it applies to — this is the call to action carrier
+              reviewers look for. */}
+          <div
+            style={{
+              border: '1px solid #E5E5E5',
+              background: '#FAFAFA',
+              borderRadius: 8,
+              padding: 12,
+            }}
+          >
+            <label
+              htmlFor="sms-consent"
+              style={{
+                display: 'flex',
+                gap: 12,
+                alignItems: 'flex-start',
+                cursor: 'pointer',
+                fontWeight: 400,
+                textTransform: 'none',
+                letterSpacing: 0,
+                marginBottom: 0,
+              }}
+            >
+              <input
+                id="sms-consent"
+                type="checkbox"
+                checked={smsConsent}
+                onChange={(e) => setSmsConsent(e.target.checked)}
+                style={{
+                  marginTop: 3,
+                  width: 18,
+                  height: 18,
+                  flexShrink: 0,
+                  accentColor: '#CC0000',
+                }}
+              />
+              <span style={{ fontSize: 13, color: '#1A1A1A', lineHeight: 1.45, fontWeight: 400 }}>
+                {SMS_CONSENT_TEXT[lang]}
+              </span>
+            </label>
+            <p style={{ margin: '8px 0 0 30px', fontSize: 13, fontWeight: 600, color: '#1A1A1A' }}>
+              {t.smsConsentOptional}
+            </p>
           </div>
 
           {error && (

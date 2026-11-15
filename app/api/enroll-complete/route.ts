@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { PILOT_PROJECT_ID } from '@/lib/project'
 
 export async function POST(request: NextRequest) {
   const supabase = createClient(
@@ -17,6 +18,8 @@ export async function POST(request: NextRequest) {
   const nextSmsDue = new Date()
   nextSmsDue.setDate(nextSmsDue.getDate() + 7)
 
+  // Scope by phone + current project so a returning #352 number does not
+  // have its Fort Myers enrollment rewritten (or a due date re-armed).
   await supabase
     .from('worker_enrollments')
     .update({
@@ -24,6 +27,7 @@ export async function POST(request: NextRequest) {
       next_sms_due_at: nextSmsDue.toISOString(),
     })
     .eq('phone', e164Phone)
+    .eq('project_id', PILOT_PROJECT_ID)
 
   // Send welcome/confirmation SMS
   const firstName = worker_name.split(' ')[0]

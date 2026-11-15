@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { PILOT_PROJECT_ID } from '@/lib/project'
 
 export async function POST(request: NextRequest) {
   const supabase = createClient(
@@ -29,7 +30,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Update worker_enrollments with JSA sign-off
+  // Scope by phone + current project so a returning #352 number does not
+  // have its Fort Myers enrollment rewritten.
   await supabase
     .from('worker_enrollments')
     .update({
@@ -38,6 +40,7 @@ export async function POST(request: NextRequest) {
       jsa_signed_at: new Date().toISOString(),
     })
     .eq('phone', e164Phone)
+    .eq('project_id', PILOT_PROJECT_ID)
 
   return NextResponse.json({ success: true })
 }

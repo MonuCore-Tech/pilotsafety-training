@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { PILOT_PROJECT_ID } from '@/lib/project'
 
 // POST /api/complete
 //
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
     .from('worker_enrollments')
     .select('id, current_week')
     .eq('phone', e164Phone)
+    .eq('project_id', PILOT_PROJECT_ID)
     .maybeSingle()
 
   if (enrollment && week_number > 0 && enrollment.current_week < 26) {

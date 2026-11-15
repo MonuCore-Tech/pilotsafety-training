@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { PILOT_ORGANIZATION_ID, PILOT_PROJECT_ID } from '@/lib/project'
+import { consentRecord } from '@/lib/sms-consent'
 
 const PROJECT_ID = PILOT_PROJECT_ID
 const ORG_ID = PILOT_ORGANIZATION_ID
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     process.env.SUPABASE_SERVICE_KEY!
   )
 
-  const { firstName, lastName, company, phone, language } = await request.json()
+  const { firstName, lastName, company, phone, language, smsConsent } = await request.json()
   if (!firstName || !phone || !language) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
@@ -54,6 +55,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'invalid_phone' }, { status: 400 })
   }
   const smsBlocked = await isSmsBlocked(e164Phone)
+  // Only a checked box is consent. The column defaults to false; never infer
+  // yes from a missing field. Stored wording comes from the server constant,
+  // not the client, so the audit record matches what /start actually shows.
+  const consent = consentRecord(language, smsConsent === true)
 
   // Look up by phone *and* current project. A #352 (or other site) row with
   // the same phone must not be reused — #1357 starts fresh. There is no
@@ -82,6 +87,7 @@ export async function POST(request: NextRequest) {
       enrolled_at: new Date().toISOString(),
       next_sms_due_at: null,
       sms_opted_out_at: null,
+      ...consent,
     }).eq('id', existing.id)
     return NextResponse.json({ success: true, enrollmentId: existing.id, smsBlocked })
   }
@@ -95,6 +101,7 @@ export async function POST(request: NextRequest) {
     organization_id: ORG_ID,
     current_week: 0,
     enrolled_at: new Date().toISOString(),
+    ...consent,
   }).select('id').single()
 
   if (error) return NextResponse.json({ error: 'Enrollment failed' }, { status: 500 })
